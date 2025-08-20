@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Encryption System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>PDF Encryption System</h1>
+
+        <div class="nav-tabs">
+            <a href="{{ url_for('index') }}" class="active">Encrypt</a>
+            <a href="{{ url_for('decrypt_page') }}">Decrypt</a>
+            <a href="{{ url_for('history_page') }}">History</a>
+        </div>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for message in messages %}
+                        <div class="flash-message">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="card">
+            <h2>Encrypt PDF File</h2>
+            <form action="{{ url_for('upload_file') }}" method="post" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label for="file">Pilih File PDF:</label>
+                    <input type="file" id="file" name="file" accept=".pdf" required onchange="previewPDF(this)">
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Encryption Password:</label>
+                    <input type="password" id="password" name="password" required minlength="6">
+                </div>
+
+                <div class="form-group">
+                    <button type="submit" class="btn">Encrypt PDF</button>
+                </div>
+            </form>
+
+            <div class="form-group">
+                <label>Preview PDF:</label>
+                <iframe id="pdf-preview" style="width:100%; height:500px; display:none;" frameborder="1"></iframe>
+            </div>
+        </div>
+
+        <div class="info-box">
+            <h3>Cara Kerjanya</h3>
+            <p>Sistem ini menggunakan enkripsi AES-256 untuk melindungi berkas PDF Anda dengan aman.</p>
+            <p>Kata sandi Anda digunakan untuk membuat kunci enkripsi yang aman. Pastikan untuk mengingat kata sandi Anda karena akan diperlukan untuk mendekripsi berkas tersebut nanti.</p>
+        </div>
+    </div>
+
+    <script>
+        function previewPDF(input) {
+            const file = input.files[0];
+            if (file && file.type === "application/pdf") {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const iframe = document.getElementById("pdf-preview");
+                    iframe.src = e.target.result;
+                    iframe.style.display = "block";
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+    </script>
+</body>
+</html>

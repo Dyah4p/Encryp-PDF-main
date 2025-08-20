@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Download Encrypted PDF</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>PDF Encryption System</h1>
+        
+        <div class="nav-tabs">
+            <a href="{{ url_for('index') }}">Encrypt</a>
+            <a href="{{ url_for('decrypt_page') }}">Decrypt</a>
+            <a href="{{ url_for('history_page') }}">History</a>
+        </div>
+        
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for message in messages %}
+                        <div class="flash-message">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        
+        <div class="card">
+            <h2>Download Encrypted PDF</h2>
+            <p>File PDF kamu sudah berhasil diencrypted!</p>
+            
+            <div class="form-group">
+                <a href="{{ url_for('download_file') }}" class="btn">Download Encrypted PDF</a>
+            </div>
+            
+            <div class="form-group">
+                <a href="{{ url_for('index') }}" class="btn btn-secondary">Encrypt File Lainnya</a>
+            </div>
+        </div>
+        
+        <div class="info-box warning">
+            <h3>Penting!</h3>
+            <p>Pastikan kamu mengingat password enctype. Tanpa itu, kamu tidak bisa decrypted file itu.</p>
+            <p>Encryoted file hanya bisa di decrypted menggunakan system ini dan dengan password yang benar.</p>
+        </div>
+    </div>
+</body>
+</html>

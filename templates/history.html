@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Riwayat Enkripsi/Dekripsi</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Riwayat Enkripsi / Dekripsi</h1>
+
+        <div class="nav-tabs">
+            <a href="{{ url_for('index') }}">Encrypt</a>
+            <a href="{{ url_for('decrypt_page') }}">Decrypt</a>
+            <a href="{{ url_for('history_page') }}" class="active">History</a>
+        </div>
+
+        <div class="card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Aksi</th>
+                        <th>Nama File Asli</th>
+                        <th>Nama File Hasil</th>
+                        <th>Waktu</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in history %}
+                    <tr>
+                        <td>{{ item.action }}</td>
+                        <td>{{ item.filename }}</td>
+                        <td>{{ item.result_filename }}</td>
+                        <td>{{ item.timestamp }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" style="text-align:center;">Belum ada riwayat enkripsi atau dekripsi.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

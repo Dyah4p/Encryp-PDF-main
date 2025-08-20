@@ -1,0 +1,163 @@
+from flask import Flask, render_template, request, send_file, redirect, url_for, flash, session
+import os
+from werkzeug.utils import secure_filename
+from Crypto.Cipher import AES
+from Crypto.Util.Padding import pad, unpad
+from Crypto.Random import get_random_bytes
+import base64
+import io
+import secrets
+import hashlib
+from datetime import datetime
+
+app = Flask(__name__)
+app.secret_key = secrets.token_hex(16)
+app.config['UPLOAD_FOLDER'] = 'uploads'
+app.config['ENCRYPTED_FOLDER'] = 'encrypted'
+app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max upload size
+
+# Create necessary directories
+os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+os.makedirs(app.config['ENCRYPTED_FOLDER'], exist_ok=True)
+
+def derive_key(password, salt):
+    """Derive a 32-byte key from password using PBKDF2"""
+    return hashlib.pbkdf2_hmac('sha256', password.encode(), salt, 100000, 32)
+
+def encrypt_file(file_data, password):
+    """Encrypt file data using AES-256-CBC with the given password"""
+    salt = get_random_bytes(16)
+    key = derive_key(password, salt)
+    iv = get_random_bytes(16)
+    cipher = AES.new(key, AES.MODE_CBC, iv)
+    padded_data = pad(file_data, AES.block_size)
+    encrypted_data = cipher.encrypt(padded_data)
+    result = salt + iv + encrypted_data
+    return result
+
+def decrypt_file(encrypted_data, password):
+    """Decrypt file data using AES-256-CBC with the given password"""
+    try:
+        salt = encrypted_data[:16]
+        iv = encrypted_data[16:32]
+        actual_encrypted_data = encrypted_data[32:]
+        key = derive_key(password, salt)
+        cipher = AES.new(key, AES.MODE_CBC, iv)
+        decrypted_data = unpad(cipher.decrypt(actual_encrypted_data), AES.block_size)
+        return decrypted_data
+    except Exception as e:
+        print(f"Decryption error: {e}")
+        return None
+
+@app.route('/')
+def index():
+    return render_template('index.html')
+
+@app.route('/upload', methods=['POST'])
+def upload_file():
+    if 'file' not in request.files:
+        flash('No file part')
+        return redirect(request.url)
+    file = request.files['file']
+    password = request.form.get('password')
+
+    if file.filename == '':
+        flash('No selected file')
+        return redirect(request.url)
+    if not password:
+        flash('Password is required')
+        return redirect(request.url)
+    if len(password) < 6:
+        flash('Password must be at least 6 characters long')
+        return redirect(request.url)
+    if file and file.filename.lower().endswith('.pdf'):
+        file_data = file.read()
+        encrypted_data = encrypt_file(file_data, password)
+        filename = secure_filename(file.filename)
+        encrypted_filename = f"encrypted_{filename}"
+        encrypted_path = os.path.join(app.config['ENCRYPTED_FOLDER'], encrypted_filename)
+        with open(encrypted_path, 'wb') as f:
+            f.write(encrypted_data)
+        session['last_encrypted_file'] = encrypted_filename
+
+        # Tambahkan ke history
+        history = session.get('history', [])
+        history.append({
+            'action': 'Encrypt',
+            'filename': filename,
+            'result_filename': encrypted_filename,
+            'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        })
+        session['history'] = history
+
+        flash('File encrypted successfully!')
+        return redirect(url_for('download_page'))
+    flash('Only PDF files are allowed')
+    return redirect(request.url)
+
+@app.route('/download')
+def download_page():
+    return render_template('download.html')
+
+@app.route('/download_file')
+def download_file():
+    filename = session.get('last_encrypted_file')
+    if filename:
+        return send_file(
+            os.path.join(app.config['ENCRYPTED_FOLDER'], filename),
+            as_attachment=True,
+            download_name=filename
+        )
+    flash('No encrypted file found')
+    return redirect(url_for('index'))
+
+@app.route('/decrypt', methods=['GET', 'POST'])
+def decrypt_page():
+    if request.method == 'POST':
+        if 'file' not in request.files:
+            flash('No file part')
+            return redirect(request.url)
+        file = request.files['file']
+        password = request.form.get('password')
+        if file.filename == '':
+            flash('No selected file')
+            return redirect(request.url)
+        if not password:
+            flash('Password is required')
+            return redirect(request.url)
+        encrypted_data = file.read()
+        decrypted_data = decrypt_file(encrypted_data, password)
+        if decrypted_data:
+            decrypted_file = io.BytesIO(decrypted_data)
+            original_filename = file.filename
+            if original_filename.startswith('encrypted_'):
+                original_filename = original_filename[10:]
+            result_filename = f"decrypted_{original_filename}"
+
+            # Tambahkan ke history
+            history = session.get('history', [])
+            history.append({
+                'action': 'Decrypt',
+                'filename': file.filename,
+                'result_filename': result_filename,
+                'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            })
+            session['history'] = history
+
+            return send_file(
+                decrypted_file,
+                as_attachment=True,
+                download_name=result_filename,
+                mimetype='application/pdf'
+            )
+        flash('Decryption failed. Incorrect password or corrupted file.')
+        return redirect(request.url)
+    return render_template('decrypt.html')
+
+@app.route('/history')
+def history_page():
+    history = session.get('history', [])
+    return render_template('history.html', history=history)
+
+if __name__ == '__main__':
+    app.run(debug=True)

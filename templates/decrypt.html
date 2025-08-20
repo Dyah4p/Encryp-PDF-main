@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decrypt PDF</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>PDF Encryption System</h1>
+        
+        <div class="nav-tabs">
+            <a href="{{ url_for('index') }}">Encrypt</a>
+            <a href="{{ url_for('decrypt_page') }}" class="active">Decrypt</a>
+            <a href="{{ url_for('history_page') }}">History</a>
+        </div>
+        
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for message in messages %}
+                        <div class="flash-message">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        
+        <div class="card">
+            <h2>Decrypt PDF File</h2>
+            <form action="{{ url_for('decrypt_page') }}" method="post" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label for="file">Pilih File PDF Encrypted:</label>
+                    <input type="file" id="file" name="file" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Decryption Password:</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+                
+                <div class="form-group">
+                    <button type="submit" class="btn">Decrypt PDF</button>
+                </div>
+            </form>
+        </div>
+        
+        <div class="info-box">
+            <h3>Petunjuk Decryption</h3>
+            <p>Unggah berkas PDF terenkripsi dan masukkan kata sandi yang digunakan untuk mengenkripsinya.</p>
+            <p>Jika kata sandinya benar, Anda akan dapat mengunduh berkas PDF yang telah didekripsi.</p>
+        </div>
+    </div>
+</body>
+</html>
